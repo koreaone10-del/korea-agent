@@ -6,6 +6,8 @@
 // العقد الكامل موثّق في server/README.md. كل الأخطاء بصيغة:
 //   { ok: false, error: "..." }
 // مع رمز HTTP مناسب (400 مدخلات خاطئة، 404 جلسة غير موجودة، 500 غير ذلك).
+// (v8 — 1.1.0) النوافذ المنبثقة (popup) لا تخرج من الجلسة أبداً: معالج
+// popup في browser.ts يحوّل أي popup إلى تنقّل في صفحة الجلسة نفسها.
 
 import cors from "cors";
 import express, {
@@ -13,9 +15,9 @@ import express, {
   type Request,
   type Response,
 } from "express";
-import { DEFAULT_VIEWPORT, extractText, store, takeSnapshot } from "./browser.js";
+import { clickAt, extractText, focusFirstEditable, getFocusedField, store, takeSnapshot, viewportFromEnv } from "./browser.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const PORT = Number(process.env.PORT ?? 3100);
 
 const app = express();
@@ -89,6 +91,18 @@ app.get(
   }),
 );
 
+// حالة جلسة واحدة دون إنشائها من جديد (v8 — نقطة الاستئناف/التحقق).
+// اللوحة تتحقق بها صامتاً أن جلستها المحفوظة ما زالت حية بعد نوم
+// الجسر أو عودة الاتصال؛ 404 تعني أن الجلسة ماتت (إعادة تشغيل
+// الحاوية تمسح جلسات الذاكرة) فتُعاد إنشاؤها على نفس الـ URL.
+app.get(
+  "/sessions/:id",
+  wrap(async (req, res) => {
+    const session = await store.getSessionInfo(sessionId(req));
+    res.json({ ok: true, session });
+  }),
+);
+
 // الانتقال إلى رابط.
 app.post(
   "/sessions/:id/navigate",
@@ -120,24 +134,52 @@ app.get(
   }),
 );
 
-// نقرة بإحداثيات الصفحة.
+// نقرة بإحداثيات الصفحة — وتعيد وصف العنصر الذي ركّزته النقرة (v8)
+// حتى تفتح اللوحة خانة كتابة حقيقية إن كان حقل نص.
 app.post(
   "/sessions/:id/click",
   wrap(async (req, res) => {
     const x = requireNumber(req.body?.x, "x");
     const y = requireNumber(req.body?.y, "y");
     const page = store.getPage(sessionId(req));
-    await page.mouse.click(x, y);
-    res.json({ ok: true });
+    const focused = await clickAt(page, x, y);
+    res.json({ ok: true, focused });
+  }),
+);
+
+// العنصر المركَّز حالياً في الصفحة (v8) — قراءة فقط، بلا نقر.
+app.get(
+  "/sessions/:id/focus",
+  wrap(async (req, res) => {
+    const page = store.getPage(sessionId(req));
+    const focused = await getFocusedField(page);
+    res.json({ ok: true, focused });
+  }),
+);
+
+// تركيز أول حقل نص مرئي في الصفحة (v8 — زر «اكتب» في اللوحة).
+// إن كان حقل نص مركَّزاً أصلاً يُعاد كما هو دون نقر جديد.
+app.post(
+  "/sessions/:id/focus-first",
+  wrap(async (req, res) => {
+    const page = store.getPage(sessionId(req));
+    const focused = await focusFirstEditable(page);
+    res.json({ ok: true, focused });
   }),
 );
 
 // كتابة نص: في العنصر المحدد، أو في العنصر المركّز حالياً.
 // إن طُلب submit يُضغط Enter بعد الكتابة.
+// (v8) إن طُلب clear يُحدَّد كل نص الحقل أولاً (Ctrl+A) ثم يُستبدل
+// بالنص الجديد — أو يُمسح تماماً إن كان النص فارغاً (Backspace).
 app.post(
   "/sessions/:id/type",
   wrap(async (req, res) => {
-    const text = requireString(req.body?.text, "text");
+    const clear = req.body?.clear === true;
+    const text = typeof req.body?.text === "string" ? req.body.text : "";
+    if (!clear && text.trim() === "") {
+      throw httpError(400, "Missing or invalid field: text");
+    }
     const selector =
       typeof req.body?.selector === "string" && req.body.selector.trim() !== ""
         ? req.body.selector.trim()
@@ -147,7 +189,16 @@ app.post(
     if (selector) {
       await page.click(selector, { timeout: 10000 });
     }
-    await page.keyboard.type(text);
+    if (clear) {
+      await page.keyboard.press("Control+A");
+      if (text) {
+        await page.keyboard.type(text);
+      } else {
+        await page.keyboard.press("Backspace");
+      }
+    } else {
+      await page.keyboard.type(text);
+    }
     if (submit) {
       await page.keyboard.press("Enter");
     }
@@ -162,6 +213,17 @@ app.post(
     const dy = requireNumber(req.body?.dy, "dy");
     const page = store.getPage(sessionId(req));
     await page.mouse.wheel(0, dy);
+    res.json({ ok: true });
+  }),
+);
+
+// استعادة موضع تمرير مطلق (v8): بعد إعادة إنشاء صامتة لجلسة منتهية،
+// تعيد اللوحة المستخدم إلى موضعه المحفوظ (y بكسل) دون إعادة تحميل.
+app.post(
+  "/sessions/:id/scrollTo",
+  wrap(async (req, res) => {
+    const y = requireNumber(req.body?.y, "y");
+    await store.scrollToPage(sessionId(req), y);
     res.json({ ok: true });
   }),
 );
@@ -225,8 +287,9 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 // ---------- التشغيل والإيقاف النظيف ----------
 
 const server = app.listen(PORT, () => {
+  const viewport = viewportFromEnv();
   console.log(`[bridge] korea-agent-bridge v${VERSION} listening on :${PORT}`);
-  console.log(`[bridge] viewport ${DEFAULT_VIEWPORT.width}x${DEFAULT_VIEWPORT.height}`);
+  console.log(`[bridge] viewport ${viewport.width}x${viewport.height}`);
 });
 
 async function shutdown(signal: string): Promise<void> {
