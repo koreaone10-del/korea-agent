@@ -1,6 +1,12 @@
 /* KOREA AGENT — Service Worker بسيط: offline shell + cache للأصول الثابتة.
-   لا يلمس أي طلب شبكة للـ API (Pollinations وغيره يبقى مباشراً دائماً). */
-const CACHE = 'korea-agent-v1';
+   لا يلمس أي طلب شبكة للـ API (Pollinations وغيره يبقى مباشراً دائماً).
+   v7: رُفع اسم الكاش من korea-agent-v1 (لم يُرفَّع منذ v1) إلى
+   korea-agent-v7 كضمان إضافي — عند التفعيل يحذف كل الكاشات القديمة
+   (انظر activate). ملاحظة التشخيص: فرضية «الحزمة القديمة المخزنة»
+   مرفوضة أصلاً كسبب لأي عطل — الموقع الحي يشير إلى نفس هاش الحزمة في
+   dist/ المحلي، والتنقّل (index.html) network-first أصلاً أدناه؛ هذا
+   الرفع وقاية فقط، لا إصلاحاً لسبب مثبت. */
+const CACHE = 'korea-agent-v7';
 const PRECACHE = [
   './',
   './index.html',
