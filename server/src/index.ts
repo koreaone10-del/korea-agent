@@ -13,7 +13,7 @@ import express, {
   type Request,
   type Response,
 } from "express";
-import { DEFAULT_VIEWPORT, extractText, store, takeSnapshot } from "./browser";
+import { DEFAULT_VIEWPORT, extractText, store, takeSnapshot } from "./browser.js";
 
 const VERSION = "1.0.0";
 const PORT = Number(process.env.PORT ?? 3100);
