@@ -9,7 +9,7 @@ services:
     runtime: node
     plan: free
     rootDir: server
-    buildCommand: npm install && npm run build && npx playwright install --with-deps chromium
+    buildCommand: npm install && npm run build && npx playwright install chromium
     startCommand: npm start
     envVars:
       - key: NODE_ENV
