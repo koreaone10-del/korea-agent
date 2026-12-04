@@ -16,3 +16,5 @@ services:
         value: production
       - key: PORT
         value: 3100
+  - key: PLAYWRIGHT_BROWSERS_PATH
+      value: ./ms-playwright
