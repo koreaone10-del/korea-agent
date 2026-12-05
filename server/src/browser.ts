@@ -252,11 +252,18 @@ class SessionStore {
         // نافذة هاتف (<=500px) تعني سياق جوال حقيقي: وكيل مستخدم جوال
         // وأحداث لمس، حتى تعرض المواقع نسختها المحمولة بحقول كبيرة.
         const mobile = viewport.width <= 500;
+        // حاويات بلا root (مثل Pterodactyl في Nodaroo) تحتاج تعطيل sandbox
+        // وتجاوز /dev/shm الصغير — يُفعَّل فقط عند CHROMIUM_NO_SANDBOX=1.
+        const sandboxArgs =
+          process.env.CHROMIUM_NO_SANDBOX === "1"
+            ? ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
+            : [];
         const options = {
           headless: true,
           viewport,
           isMobile: mobile,
           hasTouch: mobile,
+          args: sandboxArgs,
           proxy: proxyFromEnv(),
           // إعدادات واقعية لتقليل كشف الأتمتة قدر الإمكان.
           userAgent: mobile
