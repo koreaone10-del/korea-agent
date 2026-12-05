@@ -13,8 +13,11 @@
    والوكيل الأذكى وواجهة ☰ — حتى لا يقدّم الهاتف حزمة v10.1 المخزنة.
    v11.1: رُفع اسم الكاش إلى korea-agent-v11.1 مع الجسر 1.2.0 (POST
    /sessions/:id/evaluate) وطريقة التشغيل (ب) — حتى لا يقدّم الهاتف
-   حزمة v11 المخزنة. */
-const CACHE = 'korea-agent-v11.1';
+   حزمة v11 المخزنة.
+   v11.2: رُفع اسم الكاش إلى korea-agent-v11.2 مع قبول مضيف
+   ‎*.trycloudflare.com عنوان جسر (جسر Nodaroo الاحتياطي) — حتى لا
+   يقدّم الهاتف حزمة v11.1 المخزنة. */
+const CACHE = 'korea-agent-v11.2';
 const PRECACHE = [
   './',
   './index.html',
