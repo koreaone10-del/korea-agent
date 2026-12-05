@@ -17,7 +17,7 @@ import express, {
 } from "express";
 import { clickAt, extractText, focusFirstEditable, getFocusedField, store, takeSnapshot, viewportFromEnv } from "./browser.js";
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const PORT = Number(process.env.PORT ?? 3100);
 
 const app = express();
@@ -254,6 +254,25 @@ app.post(
   wrap(async (req, res) => {
     await store.getPage(sessionId(req)).reload({ timeout: 30000 });
     res.json({ ok: true });
+  }),
+);
+
+// تنفيذ JS داخل صفحة الجلسة (v11.1 — طريقة b لتشغيل الفيديو).
+// يستخدمه العميل فقط من خطوات الخطة لأوامر المستخدم المباشرة: تشغيل
+// فيديو أمر بتشغيله، وقراءة حالة عنصر الفيديو (currentTime وpaused
+// وreadyState). ملاحظة أمان موثقة: الجسر بلا مصادقة أصلاً ومساراته
+// (navigate/click/type) تتحكم بالمتصفح كاملاً — أي من يملك رابط الجسر
+// يستطيع التنقل والكتابة والنقر في أي موقع؛ هذا المسار لا يوسّع نموذج
+// الثقة القائم، ولا ينفَّذ إلا سكربت العميل نفسه في جلسة المستخدم.
+// يُعاد value كما هو (JSON) أو null إن كان undefined.
+app.post(
+  "/sessions/:id/evaluate",
+  wrap(async (req, res) => {
+    const script = requireString(req.body?.script, "script");
+    if (script.length > 20000) throw httpError(400, "Script too long");
+    const page = store.getPage(sessionId(req));
+    const value = await page.evaluate(script);
+    res.json({ ok: true, value: value ?? null });
   }),
 );
 
