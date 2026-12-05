@@ -1,4 +1,4 @@
-/* KOREA AGENT — Service Worker بسيط: offline shell + cache للأصول الثابتة.
+/* CHIBANI AGENT — Service Worker بسيط: offline shell + cache للأصول الثابتة.
    لا يلمس أي طلب شبكة للـ API (Pollinations وغيره يبقى مباشراً دائماً).
    v9: رُفع اسم الكاش إلى korea-agent-v9 مع اللوحة المضمَّنة في تدفق
    المحادثة (صغيرة افتراضياً 320px، تكبر إلى 85svh داخل التدفق) —
@@ -16,8 +16,11 @@
    حزمة v11 المخزنة.
    v11.2: رُفع اسم الكاش إلى korea-agent-v11.2 مع قبول مضيف
    ‎*.trycloudflare.com عنوان جسر (جسر Nodaroo الاحتياطي) — حتى لا
-   يقدّم الهاتف حزمة v11.1 المخزنة. */
-const CACHE = 'korea-agent-v11.2';
+   يقدّم الهاتف حزمة v11.1 المخزنة.
+   v12: رُفع اسم الكاش إلى korea-agent-v12 مع الاحتياط التلقائي
+   للجسر عند تعثّر تشغيل الفيديو — حتى لا يقدّم الهاتف حزمة
+   v11.2 المخزنة. */
+const CACHE = 'korea-agent-v12';
 const PRECACHE = [
   './',
   './index.html',
