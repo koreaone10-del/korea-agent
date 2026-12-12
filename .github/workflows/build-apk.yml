@@ -36,7 +36,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # Android SDK مثبّت مسبقاً على ubuntu-latest (ANDROID_HOME جاهز).
+      # خطوة setup-android فشلت في أول تشغيل، فاكتفينا بقبول التراخيص.
+      - name: Accept Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - run: npm ci
       - run: npm run build
