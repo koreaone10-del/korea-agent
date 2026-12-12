@@ -1,0 +1,42 @@
+{
+  "name": "korea-agent",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "test:v8": "node scripts/test-v8.mjs",
+    "preview": "vite preview",
+    "cap:init": "cap init \"CHIBANI AGENT\" com.korea.agent --web-dir=dist",
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync",
+    "cap:open:android": "cap open android",
+    "android:build": "npm run build && npx cap sync android",
+    "cap:version": "cap --version",
+    "apk:debug": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@browser-ai/web-llm": "3.0.4",
+    "@dudko.dev/agent-web": "1.8.0",
+    "@dudko.dev/agent-web-react": "1.10.0",
+    "@mlc-ai/web-llm": "0.2.89",
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}
