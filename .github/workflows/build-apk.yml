@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       # Android SDK مثبّت مسبقاً على ubuntu-latest (ANDROID_HOME جاهز).
       # خطوة setup-android فشلت في أول تشغيل، فاكتفينا بقبول التراخيص.
