@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   // ولا يحدّث النسخة المثبتة عند المستخدم.
   appId: 'com.korea.agent',
   appName: 'CHIBANI AGENT',
-  webDir: 'dist',
+  webDir: 'www',
   backgroundColor: '#f7f9fc',
   server: {
     // التطبيق يعمل من الملفات المحلية بعد البناء؛ لا خادم خارجي.
