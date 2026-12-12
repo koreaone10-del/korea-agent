@@ -1,0 +1,78 @@
+# CHIBANI AGENT — بناء APK مجاني من الكود
+# ============================================================
+# يبني APK مباشر (debug) مجاناً عند الدفع على main أو يدوياً من تبويب Actions.
+# هذا APK للتثبيت المباشر من الملف (sideload) — وليس للنشر على Play Store.
+# النشر على Google Play يحتاج حساب مطوّر مدفوع (25$ لمرة واحدة) + توقيع release
+# بمفتاح خاص (keystore) — وليس مجانياً، وهذا الـ workflow لا يفعل ذلك.
+# يعمل مجاناً على GitHub Actions (الحد المجاني للحسابات العامة غير محدود عملياً).
+# ============================================================
+name: Build APK (free debug)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# contents: write لازمة فقط لإرفاق APK بـ Release ثابت (apk-latest)
+# حتى يحمّله المستخدم من هاتفه مباشرة دون دخول تبويب Actions.
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # Java + Android SDK مطلوبان فقط للبناء (Gradle) — غير موجودين على جهاز المطوّر،
+      # لذلك يتم تثبيتهما هنا في الـ runner المجاني.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - run: npm ci
+      - run: npm run build
+
+      # إن لم يكن مجلد android/ موجوداً في الريبو لأي سبب، أضِف المنصة هنا.
+      - name: Ensure Android platform
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chibani-agent-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          # يبقى الملف في Actions 30 يوماً كنسخة احتياطية.
+          retention-days: 30
+
+      # إرفاق APK بـ Release ثابت الاسم: رابط تحميل واحد لا يتغير،
+      # يفتحه المستخدم من هاتفه ويثبّت مباشرة (sideload، توقيع debug).
+      # idempotent: يُنشأ الـ Release أول مرة ثم يُستبدل الملف كل بناء.
+      - name: Publish APK to fixed release (apk-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk chibani-agent.apk
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest chibani-agent.apk --clobber
+          else
+            gh release create apk-latest chibani-agent.apk \
+              --title "CHIBANI AGENT — APK (debug)" \
+              --notes "أحدث APK تجريبي (debug، تثبيت مباشر من الملف). يُستبدل تلقائياً مع كل بناء ناجح على main."
+          fi
