@@ -44,7 +44,16 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - run: npm ci
-      - run: npm run build
+
+      # الريبو يحمل الموقع المبني جاهزاً في الجذر (نشر GitHub Pages)،
+      # ولا يحمل كود المصدر — لذلك لا نبني هنا، بل نجمع الملفات المبنية
+      # في www/ كما هي لتغليفها داخل APK.
+      - name: Assemble www from committed built site
+        run: |
+          mkdir -p www
+          cp index.html sw.js manifest.webmanifest icon.svg favicon.svg icons.svg agent-avatar.jpg www/
+          cp -r assets icons www/
+          ls www
 
       # إن لم يكن مجلد android/ موجوداً في الريبو لأي سبب، أضِف المنصة هنا.
       - name: Ensure Android platform
