@@ -55,17 +55,23 @@ jobs:
           cp -r assets icons www/
           ls www
 
-      # إن لم يكن مجلد android/ موجوداً في الريبو لأي سبب، أضِف المنصة هنا.
-      - name: Ensure Android platform
+      # v17.8: مجلد android/ ملتزم في الريبو ويحمل كوداً أصلياً
+      # (خدمة التحكم بالهاتف) — cap add ممنوع هنا لأنه يعيد توليد
+      # المشروع ويمسح الكود الأصلي. مزامنة فقط، وفشل صريح إن غاب.
+      - name: Sync committed Android platform
         run: |
           if [ ! -d android ]; then
-            npx cap add android
+            echo "::error::android/ missing from repo — native phone-control code would be lost; refusing to regenerate"
+            exit 1
           fi
           npx cap sync android
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        # chmod: رفع الملفات من واجهة GitHub يفقد بت التنفيذ عن gradlew.
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
