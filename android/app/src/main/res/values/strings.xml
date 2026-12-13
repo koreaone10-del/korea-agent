@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CHIBANI AGENT</string>
+    <string name="title_activity_main">CHIBANI AGENT</string>
+    <string name="package_name">com.korea.agent</string>
+    <string name="custom_url_scheme">com.korea.agent</string>
+    <string name="phone_control_label">CHIBANI AGENT — Phone control</string>
+    <string name="phone_control_description">Lets CHIBANI AGENT read the current screen layout and tap or type for you, only when you ask it to inside the app and approve each action. It never sends screen data off your phone, and it refuses password fields and banking apps. Turn it off here at any time.</string>
+</resources>
